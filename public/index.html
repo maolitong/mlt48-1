@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>知识图谱构建与可视化问答系统</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+</head>
+<body>
+  <div class="app-container">
+    <header class="app-header">
+      <div class="logo">
+        <svg width="32" height="32" viewBox="0 0 32 32">
+          <circle cx="10" cy="10" r="6" fill="#1890ff" />
+          <circle cx="22" cy="10" r="6" fill="#52c41a" />
+          <circle cx="16" cy="22" r="6" fill="#fa8c16" />
+          <line x1="10" y1="10" x2="22" y2="10" stroke="#666" stroke-width="2" />
+          <line x1="10" y1="10" x2="16" y2="22" stroke="#666" stroke-width="2" />
+          <line x1="22" y1="10" x2="16" y2="22" stroke="#666" stroke-width="2" />
+        </svg>
+        <h1>知识图谱问答系统</h1>
+      </div>
+      <div class="user-info">
+        <span id="userDept">部门：默认</span>
+        <span id="userLevel">密级：公开</span>
+        <button id="settingsBtn" class="btn-icon" title="设置">⚙</button>
+      </div>
+    </header>
+
+    <div class="main-content">
+      <aside class="sidebar left-sidebar">
+        <div class="sidebar-section">
+          <h3>自然语言查询</h3>
+          <div class="query-input-group">
+            <input type="text" id="nlQueryInput" placeholder="输入问题，如：阿里巴巴的创始人是谁？" />
+            <button id="nlQueryBtn" class="btn btn-primary">查询</button>
+          </div>
+          <div class="query-suggestions">
+            <span class="suggestion" data-query="阿里巴巴的创始人是谁">阿里巴巴的创始人是谁？</span>
+            <span class="suggestion" data-query="腾讯总部在哪里">腾讯总部在哪里？</span>
+            <span class="suggestion" data-query="阿里巴巴和腾讯的关系">阿里巴巴和腾讯的关系？</span>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>节点搜索</h3>
+          <input type="text" id="searchInput" placeholder="搜索实体..." />
+          <div id="searchResults" class="search-results"></div>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>图统计</h3>
+          <div class="stats-grid">
+            <div class="stat-item">
+              <span class="stat-value" id="nodeCount">-</span>
+              <span class="stat-label">节点数</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="edgeCount">-</span>
+              <span class="stat-label">关系数</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="versionCount">-</span>
+              <span class="stat-label">版本数</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>布局控制</h3>
+          <div class="control-group">
+            <label>深度：</label>
+            <select id="depthSelect">
+              <option value="1">1 度</option>
+              <option value="2" selected>2 度</option>
+              <option value="3">3 度</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label>节点大小：</label>
+            <input type="range" id="nodeSizeSlider" min="5" max="30" value="15" />
+          </div>
+          <div class="control-group">
+            <label>显示标签：</label>
+            <label class="switch">
+              <input type="checkbox" id="showLabels" checked />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <button id="resetViewBtn" class="btn btn-secondary">重置视图</button>
+          <button id="fitViewBtn" class="btn btn-secondary">适应视图</button>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>图例</h3>
+          <div class="legend-list">
+            <div class="legend-item">
+              <span class="legend-color" style="background: #1890ff;"></span>
+              <span>组织</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-color" style="background: #52c41a;"></span>
+              <span>人物</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-color" style="background: #fa8c16;"></span>
+              <span>地点</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-color" style="background: #722ed1;"></span>
+              <span>概念</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-color" style="background: #eb2f96;"></span>
+              <span>时间</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="graph-container">
+        <div class="graph-toolbar">
+          <div class="toolbar-left">
+            <h2 id="graphTitle">知识图谱</h2>
+            <span id="graphInfo" class="graph-info"></span>
+          </div>
+          <div class="toolbar-right">
+            <button id="expandBtn" class="btn btn-secondary" title="展开全部">⤢</button>
+            <button id="zoomInBtn" class="btn btn-icon" title="放大">+</button>
+            <button id="zoomOutBtn" class="btn btn-icon" title="缩小">−</button>
+          </div>
+        </div>
+        <div id="graphSvg" class="graph-svg"></div>
+        <div id="tooltip" class="tooltip"></div>
+      </main>
+
+      <aside class="sidebar right-sidebar">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="details">详情</button>
+          <button class="tab-btn" data-tab="evidence">证据</button>
+          <button class="tab-btn" data-tab="versions">版本</button>
+          <button class="tab-btn" data-tab="audit">审计</button>
+        </div>
+
+        <div class="tab-content active" id="tab-details">
+          <div id="nodeDetails" class="panel empty">
+            <p>选择一个节点查看详情</p>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-evidence">
+          <div id="evidencePanel" class="panel empty">
+            <p>查询后显示证据段落</p>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-versions">
+          <div class="version-actions">
+            <button id="createVersionBtn" class="btn btn-primary btn-sm">创建版本</button>
+          </div>
+          <div id="versionList" class="version-list">
+            <p class="empty">加载中...</p>
+          </div>
+        </div>
+
+        <div class="tab-content" id="tab-audit">
+          <div id="auditPanel" class="panel empty">
+            <p>审计日志将显示在这里</p>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div id="answerPanel" class="answer-panel hidden">
+      <div class="answer-header">
+        <h3>查询答案</h3>
+        <button id="closeAnswerBtn" class="btn-icon">×</button>
+      </div>
+      <div class="answer-content">
+        <div id="answerText" class="answer-text"></div>
+        <div class="answer-meta">
+          <span id="answerConfidence"></span>
+          <span id="answerEntities"></span>
+        </div>
+      </div>
+    </div>
+
+    <div id="modal" class="modal hidden">
+      <div class="modal-content">
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "knowledge-graph-system",
+  "version": "1.0.0",
+  "description": "知识图谱构建与可视化问答系统",
+  "main": "index.js",
+  "scripts": {
+    "start": "node services/graph-server/index.js",
+    "dev": "node services/graph-server/index.js",
+    "test": "jest"
+  },
+  "keywords": ["knowledge-graph", "nlp", "visualization"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "uuid": "^9.0.0",
+    "lodash": "^4.17.21",
+    "natural": "^6.8.0",
+    "d3": "^7.8.5"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0"
+  }
+}
